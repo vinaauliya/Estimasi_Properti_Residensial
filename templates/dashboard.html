@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Estimasi Harga Rumah BI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        /* CSS Kustom yang Diperbarui untuk Konsistensi & Profesionalisme */
+        
+        /* Tema Warna */
+        :root {
+            --primary-color: #007bff; /* Biru Primer (untuk Input/Aksi) */
+            --success-color: #28a745; /* Hijau Sukses (untuk Hasil) */
+            --dark-color: #343a40; /* Teks dan Header Gelap */
+            --background-light: #f8f9fa; /* Latar Belakang Card */
+            --background-page: #e9ecef; /* Latar Belakang Halaman */
+        }
+        
+        body { 
+            background-color: var(--background-page);
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--dark-color);
+        }
+        
+        .container { 
+            max-width: 1400px; 
+            margin-top: 40px; 
+            margin-bottom: 40px;
+        }
+        
+        /* Header yang Lebih Bersih */
+        .header { 
+            text-align: center; 
+            margin-bottom: 40px;
+            padding: 30px 20px; /* Padding lebih besar */
+            background-color: #ffffff;
+            border-radius: 12px; /* Sudut lebih melengkung */
+            box-shadow: 0 6px 12px rgba(0,0,0,.08); /* Bayangan lebih halus */
+        }
+        
+        h1 {
+            color: var(--dark-color);
+            font-weight: 700;
+        }
+        
+        /* Card Konsisten */
+        .card {
+            border: 1px solid #dee2e6; /* Tambahkan border tipis */
+            border-radius: 10px;
+            overflow: hidden;
+            transition: box-shadow 0.3s ease-in-out;
+        }
+        
+        .card:hover {
+            box-shadow: 0 8px 16px rgba(0,0,0,.1); /* Bayangan saat hover lebih terlihat */
+            transform: none; /* Hilangkan translateY untuk menjaga layout */
+        }
+
+        /* Header Card yang Konsisten (Menggunakan Warna Dominan) */
+        .card-header-primary {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+        }
+        .card-header-success {
+            background-color: var(--success-color);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+        }
+        .card-header-dark {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 15px;
+            font-weight: 600;
+        }
+        
+        /* Style Hasil Harga Utama */
+        .card-price-result {
+            background-color: var(--background-page); /* Latar belakang sama dengan body */
+            border-radius: 8px;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            border: 2px solid var(--success-color); /* Border tebal warna hasil */
+        }
+        
+        .card-price { 
+            font-size: 3.5em; /* Lebih besar */
+            font-weight: 800; /* Lebih tebal */
+            color: var(--success-color); 
+        }
+        
+        /* Input Field Styling */
+        .form-control {
+            border-radius: 6px;
+        }
+        
+        .hidden-content { 
+            display: none; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Dashboard Business Intelligence : Estimasi Harga Rumah</h1>
+        <p class="lead text-muted">Estimasi Harga Properti Resedensial menggunakan Model Regresi Linier dan LightGBM.</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow h-100">
+                <div class="card-header card-header-primary">
+                    <h5>Input Spesifikasi Rumah</h5>
+                    <small class="text-white-50">Semua input harus bernilai numerik positif (min. 0).</small>
+                </div>
+                <div class="card-body">
+                    <form id="predictionForm">
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="GrLivArea" class="form-label small">Luas Ruang Hidup (GrLivArea) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="GrLivArea" name="GrLivArea" required min="0" placeholder="e.g. 1500">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="LotArea" class="form-label small">Ukuran Tanah (LotArea) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="LotArea" name="LotArea" required min="0" placeholder="e.g. 8450">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="TotalBsmtSF" class="form-label small">Total Basement (TotalBsmtSF) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="TotalBsmtSF" name="TotalBsmtSF" required min="0" placeholder="e.g. 1000">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="1stFlrSF" class="form-label small">Luas Lantai Pertama (1stFlrSF) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="1stFlrSF" name="1stFlrSF" required min="0" placeholder="e.g. 1100">
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="BsmtFinSF1" class="form-label small">Basement Jadi Tipe 1 (BsmtFinSF1) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="BsmtFinSF1" name="BsmtFinSF1" required min="0" placeholder="e.g. 300">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="BsmtUnfSF" class="form-label small">Basement Belum Selesai (BsmtUnfSF) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="BsmtUnfSF" name="BsmtUnfSF" required min="0" placeholder="e.g. 700">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="GarageArea" class="form-label small">Luas Garasi (GarageArea) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="GarageArea" name="GarageArea" required min="0" placeholder="e.g. 450">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="OpenPorchSF" class="form-label small">Luas Teras Terbuka (OpenPorchSF) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="OpenPorchSF" name="OpenPorchSF" required min="0" placeholder="e.g. 50">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="MasVnrArea" class="form-label small">Luas Pelapis Bata (MasVnrArea) <span class="text-muted">(sq ft)</span></label>
+                                <input type="number" class="form-control" id="MasVnrArea" name="MasVnrArea" required min="0" placeholder="e.g. 100"> 
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="LotFrontage" class="form-label small">Lebar Jalan Depan (LotFrontage) <span class="text-muted">(Linear feet)</span></label>
+                                <input type="number" class="form-control" id="LotFrontage" name="LotFrontage" required min="0" placeholder="e.g. 65">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Hitung Estimasi Harga</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="row g-4">
+                
+                <div class="col-12">
+                    <div class="card shadow">
+                        <div class="card-header card-header-success">
+                            <h5>Hasil Estimasi Harga Rumah</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            
+                            <p id="initialResultText" class="text-muted">Masukkan spesifikasi rumah di kolom kiri untuk melihat hasil estimasi.</p>
+                            
+                            <div id="loadingIndicator" class="hidden-content text-center">
+                                <div class="spinner-border text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="text-success mt-2 fw-bold">Sedang Menghitung Estimasi Harga...</p>
+                            </div>
+
+                            <div id="predictionResultContent" class="hidden-content">
+                                <h6 class="text-muted">ESTIMASI TERBAIK MODEL (LightGBM):</h6>
+                                <div class="card-price-result">
+                                    <p id="lgbmPrice" class="card-price">$ 0</p>
+                                </div>
+                                <p id="linRegPrice" class="card-text text-secondary small">Regresi Linier: --</p>
+                                <small class="text-info d-block mt-3" id="modelNote"></small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-8">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-secondary text-white p-3">
+                            <h5 class="fs-6 m-0">Metrik Evaluasi Model</h5>
+                        </div>
+                        <div class="card-body card-metrics">
+                            <div id="metricsContent" class="hidden-content">
+                                <table class="table table-sm table-borderless table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Model</th>
+                                            <th>R^2 Score</th>
+                                            <th>RMSE ($)</th>
+                                            <th>MAE ($)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="metricsTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p id="initialMetricsText" class="text-muted text-center">Metrik akan muncul setelah estimasi.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card shadow h-100">
+                        <div class="card-header bg-info text-white p-3">
+                            <h5 class="fs-6 m-0">Rata-rata Estimasi Model</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div id="averageContent" class="hidden-content">
+                                <p class="card-text m-0"><strong>LightGBM:</strong> <span class="fs-5 text-success fw-bold" id="avgLgbmPrice">--</span></p>
+                                <p class="card-text m-0 mt-2"><strong>Linear Regression:</strong> <span class="text-secondary small" id="avgLinPrice">--</span></p>
+                                <small class="text-muted mt-2 d-block">Rata-rata harga historis untuk referensi.</small>
+                            </div>
+                            <p id="initialAverageText" class="text-muted">Rata-rata estimasi akan muncul di sini.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mt-4">
+        <div class="col-lg-6">
+            <div class="card shadow h-100">
+                <div class="card-header card-header-dark">
+                    <h5>Wawasan Data Historis (Harga vs. GrLivArea)</h5>
+                </div>
+                <div class="card-body">
+                    {{ bokeh_div_scatter | safe }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow h-100">
+                <div class="card-header card-header-dark">
+                    <h5>Prioritas Fitur Utama (Berdasarkan LGBM)</h5>
+                </div>
+                <div class="card-body">
+                    {{ bokeh_div_importance | safe }} 
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!--div class="row mt-5">
+        <div class="col-12 text-center text-muted border-top pt-3">
+            <small>Dashboard Business Intelligence | Model Dilatih Q4 2024. | Dibuat dengan Flask, Bootstrap 5, & Bokeh.</small>
+        </div-->
+    </div>
+</div>
+
+<script src="https://cdn.bokeh.org/bokeh/release/bokeh-3.8.1.min.js"></script>
+
+{{ bokeh_script | safe }}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script type="text/javascript">
+    
+    // Fungsi pembantu untuk memformat nilai numerik (RMSE)
+    function formatNumber(number) {
+        // Mengubah format angka ke format Rupiah (tanpa simbol Rp, hanya pemisah ribuan)
+        return number.toFixed(2).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    $(document).ready(function() {
+        $('#predictionForm').submit(function(e) {
+            e.preventDefault(); 
+            
+            // --- 1. Kelola State Loading ---
+            // Sembunyikan semua hasil dan placeholder
+            $('#initialResultText').hide();
+            $('#initialMetricsText').hide();
+            $('#initialAverageText').hide();
+            $('#predictionResultContent').addClass('hidden-content').hide();
+            $('#metricsContent').addClass('hidden-content').hide();
+            $('#averageContent').addClass('hidden-content').hide();
+
+            // Tampilkan Indikator Loading
+            $('#loadingIndicator').removeClass('hidden-content').show(); 
+            
+            $.ajax({
+                type: 'POST',
+                url: '/predict',
+                data: $('#predictionForm').serialize(),
+                dataType: 'json',
+                success: function(response) {
+                    
+                    // --- Sembunyikan Loading setelah sukses atau gagal ---
+                    $('#loadingIndicator').addClass('hidden-content').hide();
+
+                    if (response.error) {
+                        alert("Error Prediksi: " + response.error);
+                        // Jika error, kembali ke placeholder awal
+                        $('#initialResultText').show();
+                        $('#initialMetricsText').show();
+                        $('#initialAverageText').show();
+                        return;
+                    }
+                    
+                    // --- Tampilkan Konten Hasil ---
+                    $('#predictionResultContent').removeClass('hidden-content').show();
+                    $('#metricsContent').removeClass('hidden-content').show();
+                    $('#averageContent').removeClass('hidden-content').show();
+                    
+                    // --- 1. Tampilkan Hasil Prediksi Individual ---
+                    $('#lgbmPrice').text(response.lgbm_price);
+                    $('#linRegPrice').text("Regresi Linier: " + response.lin_reg_price);
+                    $('#modelNote').text("Hasil terbaik dipilih dari model " + response.best_model_name + ".");
+
+                    // --- 2. Isi Card Rata-rata Estimasi ---
+                    $('#avgLgbmPrice').text(response.avg_estimation.avg_lgbm);
+                    $('#avgLinPrice').text(response.avg_estimation.avg_lin);
+
+                    // --- 3. Isi Card Metrik Evaluasi ---
+                    let metricsHtml = '';
+                    // Loop melalui metrik yang dikirim dari Flask
+                    $.each(response.model_metrics, function(model, metrics) {
+                    let formattedRMSE = metrics.RMSE.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                    let formattedMAE = metrics.MAE.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                    metricsHtml += `
+                        <tr>
+                            <td><strong>${model}</strong></td>
+                            <td>${metrics.R2.toFixed(4)}</td>
+                            <td>$ ${formattedRMSE}</td> 
+                            <td>$ ${formattedMAE}</td>
+                        </tr>
+                    `;
+                    });
+                    $('#metricsTableBody').html(metricsHtml);
+                    
+                },
+                error: function(xhr, status, error) {
+                    
+                    // --- Sembunyikan Loading setelah sukses atau gagal ---
+                    $('#loadingIndicator').addClass('hidden-content').hide(); 
+
+                    // Tampilkan pesan error yang lebih jelas di frontend
+                    let errorMessage = "Terjadi kesalahan saat menghubungi server. (Status: " + xhr.status + "). Pastikan server Flask berjalan dan input valid.";
+                    if (xhr.status === 500) {
+                        errorMessage += " **Error 500 (Internal Server Error):** Kemungkinan input yang diberikan tidak sesuai dengan pra-pemrosesan model.";
+                    }
+                    alert(errorMessage);
+                    console.error("AJAX Error:", error, xhr.responseText);
+                    
+                    // Jika error, kembalikan tampilan ke placeholder awal
+                    $('#predictionResultContent').addClass('hidden-content').hide();
+                    $('#metricsContent').addClass('hidden-content').hide();
+                    $('#averageContent').addClass('hidden-content').hide();
+                    $('#initialResultText').show();
+                    $('#initialMetricsText').show();
+                    $('#initialAverageText').show();
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>
